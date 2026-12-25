@@ -1,21 +1,21 @@
-# Unitree G1 Robot SDK Documentation
+# Unitree G1 EDU (23-DOF) SDK Documentation
 
-This repository contains the detailed documentation for the Unitree G1 Robot Python SDK.
+How to control our Unitree G1 EDU, the 23-DOF version with an NVIDIA Jetson on board, using the Python SDK.
 
-## Access the Documentation Site
+**Read it here: [katzaim.github.io/Uni_G1_Documentation](https://katzaim.github.io/Uni_G1_Documentation/)**
 
-The full documentation, formatted as a web page with navigable tabs, can be accessed via GitHub Pages:
-[https://katzaim.github.io/Uni_G1_Documentation/](https://katzaim.github.io/Uni_G1_Documentation/)
+![G1 EDU 23-DOF system overview](overview.jpg)
 
-**Note**: If the link above does not work, please ensure that GitHub Pages is enabled for the `main` branch in your repository settings. You can find this under `Settings` -> `Pages` in your GitHub repository.
+It covers setup, safety and remote control, walking, arms, audio, low-level motor control, examples and troubleshooting. To try code without the robot, see the [MuJoCo simulation guide](https://katzaim.github.io/unitree_mujoco_g1_docs/).
 
-## Overview of Documentation
+## Files
 
-The documentation provides comprehensive details on using the Unitree G1 Robot Python SDK, covering:
+| File | Purpose |
+|---|---|
+| `documentation.md` | The full guide. Also readable on GitHub |
+| `index.html` | The same content as a web page |
+| `overview.jpg`, `images/` | Figures, rendered in MuJoCo from Unitree's G1 model |
 
-*   **Overview**: General introduction, SDK version, GitHub repository link, and installation instructions.
-*   **Run Instructions**: Detailed steps for setting up the network connection with the robot and executing example code.
-*   **Arm SDK**: API reference for controlling the robot's arm, including available actions and methods.
-*   **Audio SDK**: API reference for text-to-speech, LED control, and audio playback features.
-*   **Locomotion SDK**: API reference for controlling the robot's movement, posture, and various locomotion actions.
-*   **Examples**: Practical code snippets demonstrating how to use the SDK's functionalities.
+When you change `documentation.md`, make the same change in `index.html`.
+
+If the site does not load, check that GitHub Pages is on for the `main` branch under **Settings > Pages**.

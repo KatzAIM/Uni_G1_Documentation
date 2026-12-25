@@ -1,429 +1,1007 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>G1 Robot SDK Documentation</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            line-height: 1.6;
-            margin: 0;
-            padding: 20px;
-            background-color: #f4f4f4;
-        }
-        .tab {
-            overflow: hidden;
-            border: 1px solid #ccc;
-            background-color: #f1f1f1;
-        }
-        .tab button {
-            background-color: inherit;
-            float: left;
-            border: none;
-            outline: none;
-            cursor: pointer;
-            padding: 14px 16px;
-            transition: 0.3s;
-        }
-        .tab button:hover {
-            background-color: #ddd;
-        }
-        .tab button.active {
-            background-color: #ccc;
-        }
-        .tabcontent {
-            display: none;
-            padding: 6px 12px;
-            border: 1px solid #ccc;
-            border-top: none;
-            background-color: white;
-        }
-        h1, h2, h3, h4 {
-            color: #333;
-        }
-        code {
-            background-color: #eee;
-            padding: 2px 4px;
-            border-radius: 4px;
-        }
-        pre {
-            background-color: #eee;
-            padding: 10px;
-            border-radius: 4px;
-            white-space: pre-wrap;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unitree G1 EDU (23-DOF) Python SDK Guide</title>
+<meta name="description" content="Python SDK guide for the Unitree G1 EDU, 23-DOF.">
+<style>
+:root{color-scheme:light;--bg:#fff;--fg:#1c2430;--muted:#566275;--line:#d5deec;--soft:#f5f8fc;--tint:#e8eef8;--accent:#3a5fa5;--heading:#2b4a86}
+*{box-sizing:border-box}
+html{scroll-padding-top:4.5rem}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main,footer{max-width:62rem;margin:0 auto;padding:0 1.25rem}
+header{padding-top:2rem}
+h1,h2,h3{color:var(--heading)}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 .75rem}
+h2{font-size:1.55rem;margin:2.5rem 0 .75rem;line-height:1.25}
+h3{font-size:1.2rem;margin:2rem 0 .5rem}
+p,ul,ol{margin:.7rem 0}
+li{margin:.35rem 0}
+a{color:var(--accent)}
+nav{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line);margin-top:1.25rem}
+nav div{max-width:62rem;margin:0 auto;padding:0 .75rem;display:flex;overflow-x:auto;scrollbar-width:none}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav a{padding:.8rem .7rem;white-space:nowrap;text-decoration:none;color:var(--muted);border-bottom:3px solid transparent}
+nav a:hover{color:var(--accent)}
+nav a[aria-current]{color:var(--heading);border-color:var(--accent);font-weight:600}
+code{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:.9em;color:var(--heading)}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:.9rem 1rem;overflow-x:auto;line-height:1.5}
+pre code{color:var(--fg)}
+img{display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);margin:1.25rem 0}
+.table{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:.5rem .7rem;border-bottom:1px solid var(--line)}
+th{background:var(--tint);color:var(--heading);font-weight:600}
+footer{padding-top:2rem;padding-bottom:3rem;color:var(--muted);font-size:.9rem}
+</style>
 </head>
 <body>
+<header>
+<h1>Unitree G1 EDU (23-DOF) Python SDK Guide</h1>
+<p>This guide covers our robot, the <strong>Unitree G1 EDU with 23 degrees of freedom and an NVIDIA Jetson on board</strong>. Other G1 versions are mentioned only where mixing them up would cause trouble.</p>
+<p>Checked in December 2026 against <a href="https://github.com/unitreerobotics/unitree_sdk2_python">unitree_sdk2_python</a> 1.0.1, commit <code>814556d</code>. To try code without the robot, use the <a href="https://katzaim.github.io/unitree_mujoco_g1_docs/">MuJoCo simulation guide</a>.</p>
+</header>
+<nav aria-label="Sections"><div><a href="#overview">Overview</a><a href="#setup">Setup</a><a href="#start-up-and-safety">Safety</a><a href="#locomotion">Locomotion</a><a href="#arms">Arms</a><a href="#audio-and-lights">Audio</a><a href="#low-level-control">Low level</a><a href="#examples">Examples</a><a href="#troubleshooting">Troubleshooting</a><a href="#sources">Sources</a></div></nav>
+<main>
+<section>
+<h2 id="overview">Overview</h2>
+<p><a href="overview.jpg"><img alt="G1 EDU 23-DOF system overview: your PC, the two on-board computers, sensors, battery and motors" src="overview.jpg" width="2000" height="1200"></a></p>
+<h3 id="two-ways-to-control-the-robot">Two ways to control the robot</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th></th>
+<th>High level</th>
+<th>Low level</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What you send</td>
+<td>"Walk forward", "wave", "say this"</td>
+<td>A position, speed, torque and gains for each motor</td>
+</tr>
+<tr>
+<td>Who keeps balance</td>
+<td>Unitree's controller on PC1</td>
+<td>You</td>
+</tr>
+<tr>
+<td>How</td>
+<td>Services <code>sport</code>, <code>arm</code>, <code>voice</code></td>
+<td>Topics <code>rt/lowcmd</code>, <code>rt/lowstate</code></td>
+</tr>
+<tr>
+<td>Works in MuJoCo</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Start with the high-level services. In between sits <code>rt/arm_sdk</code>, which lets you move the arms joint by joint while PC1 keeps walking and balancing.</p>
+<h3 id="hardware">Hardware</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Our robot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Joints</td>
+<td>23: legs 6 + 6, waist 1, arms 5 + 5</td>
+</tr>
+<tr>
+<td>Size and weight</td>
+<td>1320 x 450 x 200 mm standing, about 35 kg</td>
+</tr>
+<tr>
+<td>PC1, motion control</td>
+<td><code>192.168.123.161</code>, closed to users</td>
+</tr>
+<tr>
+<td>PC2, your on-board computer</td>
+<td><code>192.168.123.164</code>, NVIDIA Jetson Orin NX, SSH access</td>
+</tr>
+<tr>
+<td>LiDAR</td>
+<td>Livox Mid-360, <code>192.168.123.120</code></td>
+</tr>
+<tr>
+<td>Depth camera</td>
+<td>Intel RealSense D435i, in the head</td>
+</tr>
+<tr>
+<td>Battery</td>
+<td>13-cell lithium, 9000 mAh, about 2 hours</td>
+</tr>
+</tbody>
+</table></div>
+<p>Check two of these on your own unit. Run <code>cat /proc/device-tree/model</code> on PC2 to see the exact Jetson model. The distributor's manual gives the LiDAR address as <code>.120</code>, but some community guides say <code>.20</code>.</p>
+<h3 id="watch-out-there-are-several-g1-versions">Watch out: there are several G1 versions</h3>
+<p><a href="images/g1_23_vs_29.jpg"><img alt="The 23-DOF and 29-DOF robots side by side, with the six joints that only the 29-DOF robot has" src="images/g1_23_vs_29.jpg" width="1800" height="968"></a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>23-DOF EDU (ours)</th>
+<th>29-DOF</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Waist</td>
+<td>Yaw only</td>
+<td>Yaw, roll, pitch</td>
+</tr>
+<tr>
+<td>Each arm</td>
+<td>5 joints, wrist roll only</td>
+<td>7 joints, wrist roll, pitch, yaw</td>
+</tr>
+<tr>
+<td>Motor numbers</td>
+<td>0–12, 15–19, 22–26</td>
+<td>0–28</td>
+</tr>
+<tr>
+<td>Arm example to use</td>
+<td><code>g1_arm5_sdk_dds_example.py</code></td>
+<td><code>g1_arm7_sdk_dds_example.py</code></td>
+</tr>
+<tr>
+<td>MuJoCo scene</td>
+<td><code>scene_23dof.xml</code></td>
+<td><code>scene_29dof.xml</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Motor numbers have gaps.</strong> The 23-DOF robot uses the 29-DOF numbering and leaves 13, 14, 20, 21, 27 and 28 empty. The left arm starts at 15, not 13.</li>
+<li><strong>Policies do not transfer.</strong> A controller trained for 29 joints will not run on this robot without changes.</li>
+<li><strong>The basic G1 also has 23 joints</strong>, but Unitree does not support custom development on it. Only the EDU does.</li>
+<li><strong>A 29-DOF robot can have its waist locked.</strong> Waist roll and pitch are then unavailable there too.</li>
+</ul>
+<h3 id="recent-sdk-changes">Recent SDK changes</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-07-13</td>
+<td><code>LocoClient</code> gained <code>SetSpeedMode</code>, <code>SwitchToUserCtrl</code> and <code>SwitchToInternalCtrl</code></td>
+</tr>
+<tr>
+<td>2026-06-17</td>
+<td><code>LocoClient</code> gained <code>GetFsmId</code></td>
+</tr>
+<tr>
+<td>2026-04-20</td>
+<td><code>LocoClient.Start()</code> now sends state 500. It used to send 200</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section>
+<h2 id="setup">Setup</h2>
+<h3 id="install-on-your-pc">Install on your PC</h3>
+<p>Use Linux with <strong>Python 3.10</strong>. The SDK needs <code>cyclonedds</code> 0.10.2, which has ready-made packages only for Python 3.7 to 3.10 on x86-64 Linux. With a newer Python you have to compile CycloneDDS yourself.</p>
+<pre><code class="language-bash">conda create -n g1 python=3.10 -y
+conda activate g1
 
-    <h1>G1 Robot SDK Documentation</h1>
-    <p>This document provides a detailed guide to using the Python SDK for the Unitree G1 robot.</p>
-
-    <div class="tab">
-        <button class="tablinks" onclick="openTab(event, 'Overview')" id="defaultOpen">Overview</button>
-        <button class="tablinks" onclick="openTab(event, 'RunInstructions')">Run Instructions</button>
-        <button class="tablinks" onclick="openTab(event, 'Arm')">Arm SDK</button>
-        <button class="tablinks" onclick="openTab(event, 'Audio')">Audio SDK</button>
-        <button class="tablinks" onclick="openTab(event, 'Locomotion')">Locomotion SDK</button>
-        <button class="tablinks" onclick="openTab(event, 'Examples')">Examples</button>
-    </div>
-
-    <div id="Overview" class="tabcontent">
-        <h2>Overview</h2>
-        <img src="overview.jpg" alt="G1 Robot Overview Image" style="max-width:100%; height:auto;">
-        <ul>
-            <li><strong>SDK Version</strong>: <code>1.0.1</code></li>
-            <li><strong>GitHub Repository</strong>: <a href="https://github.com/unitreerobotics/unitree_sdk2_python" target="_blank">https://github.com/unitreerobotics/unitree_sdk2_python</a></li>
-        </ul>
-
-        <h3>Installation</h3>
-        <p>You can install the Unitree SDK for Python by cloning the repository and installing it locally. It's recommended to do this within a virtual environment.</p>
-        <pre><code># Create a virtual environment (optional but recommended)
-python3 -m venv venv
-source venv/bin/activate  # On Windows, use `venv\Scripts\activate`
-
-# Install the SDK from the cloned repository
-pip install .
+git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
+cd unitree_sdk2_python
+pip install -e .
 </code></pre>
+<p>Test the install:</p>
+<pre><code class="language-bash">python3 -c &quot;from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient; print('ok')&quot;
+</code></pre>
+<h3 id="install-on-the-jetson-pc2">Install on the Jetson (PC2)</h3>
+<p>There is no ready-made <code>cyclonedds</code> package for ARM Linux, so build it first:</p>
+<pre><code class="language-bash">cd ~
+git clone https://github.com/eclipse-cyclonedds/cyclonedds -b releases/0.10.x
+cd cyclonedds &amp;&amp; mkdir build install &amp;&amp; cd build
+cmake .. -DCMAKE_INSTALL_PREFIX=../install
+cmake --build . --target install
 
-        <h3>1.1. Services</h3>
-        <p>The G1 SDK is built upon a service-oriented architecture. Each major functional component of the robot is exposed as a service that you can interact with. The primary services are:</p>
-        <ul>
-            <li><strong>Arm Service (`arm`)</strong>: For controlling the robot's arms.</li>
-            <li><strong>Audio Service (`voice`)</strong>: For text-to-speech, audio playback, and controlling the LED lights.</li>
-            <li><strong>Locomotion Service (`sport`)</strong>: For controlling the robot's movement and posture.</li>
-        </ul>
-
-        <h3>1.2. Clients</h3>
-        <p>To interact with a service, you must create a client object. Each service has a corresponding client class (e.g., <code>G1ArmActionClient</code> for the Arm service). You must initialize the client before calling its methods.</p>
-
-        <h3>1.3. Initialization</h3>
-        <p>Before using any of the SDK's clients, you must initialize the channel factory with your network interface. This is a crucial first step for communication with the robot.</p>
-        <pre><code>import sys
+export CYCLONEDDS_HOME=~/cyclonedds/install
+cd ~
+git clone https://github.com/unitreerobotics/unitree_sdk2_python.git
+cd unitree_sdk2_python
+pip3 install -e .
+</code></pre>
+<p>The same steps fix <code>Could not locate cyclonedds</code> on any machine.</p>
+<h3 id="connect-to-the-robot">Connect to the robot</h3>
+<ol>
+<li>Plug an Ethernet cable from your PC into the robot.</li>
+<li>Find the name of that network interface with <code>ip -br a</code>. It looks like <code>eth0</code> or <code>enp3s0</code>.</li>
+<li>
+<p>Give it an address on the robot's network. Do not reuse <code>.161</code>, <code>.164</code> or the LiDAR's address.</p>
+<p><code>bash
+sudo ip addr add 192.168.123.200/24 dev &lt;interface&gt;
+sudo ip link set &lt;interface&gt; up</code></p>
+</li>
+<li>
+<p>Check that both computers answer:</p>
+<p><code>bash
+ping -c 3 192.168.123.161   # PC1, runs the services you will call
+ping -c 3 192.168.123.164   # PC2, the Jetson</code></p>
+</li>
+</ol>
+<p>This address is lost on reboot. For a permanent one, set it in your network settings.</p>
+<p>If your code runs on the Jetson itself, skip these steps and use the interface that already has <code>192.168.123.164</code>.</p>
+<h3 id="start-every-program-like-this">Start every program like this</h3>
+<p>Call <code>ChannelFactoryInitialize</code> once, before creating any client.</p>
+<pre><code class="language-python">import sys
 from unitree_sdk2py.core.channel import ChannelFactoryInitialize
 
-if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        print(f"Usage: python3 {sys.argv[0]} networkInterface")
-        sys.exit(-1)
+if len(sys.argv) &lt; 2:
+    sys.exit(f&quot;Usage: python3 {sys.argv[0]} &lt;network interface&gt;&quot;)
 
-    # Initialize the channel factory
-    ChannelFactoryInitialize(0, sys.argv[1])
-
-    # ... create and use clients here
+# 0 is the real robot. The simulator uses domain 1.
+ChannelFactoryInitialize(0, sys.argv[1])
 </code></pre>
-    </div>
+<p>Then create a client, set a timeout and call <code>Init()</code>. The default timeout is only 1 second, so set it to 10.</p>
+</section>
+<section>
+<h2 id="start-up-and-safety">Start-up and safety</h2>
+<p><strong>Emergency stop: hold L2 and press B.</strong> The robot enters damping mode and sinks to the ground, so someone should hold it, or it should hang from a frame.</p>
+<ul>
+<li>Keep people and objects out of reach. The robot can step or swing its arms at any time.</li>
+<li>Hang the robot from a frame for anything low level, and for the first run of new code.</li>
+<li>Keep the remote in someone's hands whenever code is running.</li>
+</ul>
+<h3 id="switching-on">Switching on</h3>
+<ol>
+<li>Seat or hang the robot. Press the battery button once, then hold it for more than 2 seconds.</li>
+<li>Wait about 1 minute until the joints go loose. This is zero torque mode.</li>
+<li>Press <strong>L2 + B</strong> for damping mode.</li>
+<li>Hold the robot by the shoulders and press <strong>L2 + UP</strong>. It straightens up.</li>
+<li>With its feet on the ground, press <strong>R2 + A</strong>. It now balances and accepts walking commands.</li>
+</ol>
+<h3 id="remote-control">Remote control</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Buttons</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L2 + B</td>
+<td>Damping. Also the emergency stop</td>
+</tr>
+<tr>
+<td>L2 + UP</td>
+<td>Ready. The robot straightens up and locks its joints</td>
+</tr>
+<tr>
+<td>R2 + A</td>
+<td>Main operation: balance and walk</td>
+</tr>
+<tr>
+<td>L2 + LEFT</td>
+<td>Sit</td>
+</tr>
+<tr>
+<td>L2 + A</td>
+<td>Squat, or stand up from a squat</td>
+</tr>
+<tr>
+<td>L2 + X</td>
+<td>Stand up from lying down</td>
+</tr>
+<tr>
+<td>L2 + Y</td>
+<td>Zero torque. All joints go loose</td>
+</tr>
+<tr>
+<td>L2 + R2</td>
+<td>Debug mode, needed for low-level control</td>
+</tr>
+</tbody>
+</table></div>
+<p>These apply from firmware 1.0.4. Older firmware (1.0.2) uses <strong>L1 + A</strong> for damping and <strong>R1 + X</strong> to walk, so check the stop button on your robot before you need it. The table comes from the distributor's manual listed under <a href="#sources">Sources</a>.</p>
+<h3 id="switching-off">Switching off</h3>
+<p>Sit or hang the robot first. Press <strong>L2 + B</strong>, then hold the battery button for more than 2 seconds.</p>
+</section>
+<section>
+<h2 id="locomotion">Locomotion</h2>
+<p>Service <code>sport</code>, class <code>LocoClient</code>. Put the robot in main operation mode (<strong>R2 + A</strong>) first.</p>
+<pre><code class="language-python">from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
 
-    <div id="RunInstructions" class="tabcontent">
-        <h2>Run Instructions</h2>
-        
-        <h3>Network Setup</h3>
-        <p>To communicate with the G1 robot, your computer must be on the same network as the robot's control computer. The most common method is a direct Ethernet connection.</p>
-        <ol>
-            <li><strong>Connect</strong>: Connect an Ethernet cable from your computer to the Ethernet port on the robot.</li>
-            <li><strong>Robot IP</strong>: The robot has a fixed static IP address: <code>192.168.123.164</code>.</li>
-            <li><strong>Configure Your Computer</strong>: You must assign a static IP address to your computer's Ethernet port on the same subnet. A common choice is <code>192.168.123.200</code>.
-                <ul>
-                    <li><strong>Find your network interface name</strong>: Use <code>ip a</code> or <code>ifconfig</code> in your terminal. Look for an interface name like <code>eth0</code>, <code>enp0s31f6</code>, or similar.</li>
-                    <li><strong>Assign the static IP (Linux)</strong>:
-                        <pre><code># Replace &lt;interface_name&gt; with your actual interface name
-sudo ip addr add 192.168.123.200/24 dev &lt;interface_name&gt;
-sudo ip link set &lt;interface_name&gt; up
+loco = LocoClient()
+loco.SetTimeout(10.0)
+loco.Init()
 </code></pre>
-                    </li>
-                </ul>
-            </li>
-            <li><strong>Verify Connection</strong>: You should now be able to <code>ping</code> the robot:
-                <pre><code>ping 192.168.123.164</code></pre>
-            </li>
-        </ol>
+<h3 id="moving">Moving</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Move(vx, vy, vyaw, continous_move=False)</code></td>
+<td>Walk for 1 second, or until told otherwise if <code>continous_move=True</code></td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><code>SetVelocity(vx, vy, omega, duration=1.0)</code></td>
+<td>The same, with your own duration in seconds</td>
+<td>Code</td>
+</tr>
+<tr>
+<td><code>StopMove()</code></td>
+<td>Set speed to zero</td>
+<td>Nothing</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>vx</code> is forward and <code>vy</code> is left, in m/s. <code>vyaw</code> and <code>omega</code> turn left, in rad/s. <code>continous_move</code> is spelled that way in the SDK. Unitree's example uses 0.3 for each, which is a good first value.</p>
+<p>With <code>continous_move=True</code> the robot keeps walking even if your program crashes. Prefer <code>SetVelocity</code> with a short duration, sent repeatedly.</p>
+<h3 id="posture">Posture</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+<th>State sent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Damp()</code></td>
+<td>Damping mode. <strong>The robot sinks to the ground</strong></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>Start()</code></td>
+<td>Main operation control</td>
+<td>500</td>
+</tr>
+<tr>
+<td><code>Squat2StandUp()</code>, <code>StandUp2Squat()</code></td>
+<td>Both send the same command, which toggles squat and stand</td>
+<td>706</td>
+</tr>
+<tr>
+<td><code>Lie2StandUp()</code></td>
+<td>Stand up from lying face up, on hard, flat ground that is not slippery</td>
+<td>702</td>
+</tr>
+<tr>
+<td><code>Sit()</code></td>
+<td>Sit down</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>ZeroTorque()</code></td>
+<td>All joints go loose. <strong>The robot falls if not supported</strong></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>HighStand()</code>, <code>LowStand()</code></td>
+<td>Stand as tall or as low as possible</td>
+<td></td>
+</tr>
+<tr>
+<td><code>SetStandHeight(height)</code></td>
+<td>Set the standing height</td>
+<td></td>
+</tr>
+<tr>
+<td><code>BalanceStand(mode)</code>, <code>SetBalanceMode(mode)</code></td>
+<td>Set the balance mode</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Unitree's example calls <code>Damp()</code> and waits 0.5 s before <code>Squat2StandUp()</code> and <code>Lie2StandUp()</code>.</p>
+<h3 id="gestures">Gestures</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WaveHand(turn_flag=False)</code></td>
+<td>Wave. With <code>True</code>, turn around while waving</td>
+</tr>
+<tr>
+<td><code>ShakeHand(stage=-1)</code></td>
+<td>First call holds out the hand, second call takes it back. <code>0</code> and <code>1</code> choose the stage directly</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="state-and-control">State and control</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GetFsmId()</code></td>
+<td>Read the current state</td>
+<td><code>(code, state)</code></td>
+</tr>
+<tr>
+<td><code>SetFsmId(id)</code></td>
+<td>Switch to a state from the table above</td>
+<td>Code</td>
+</tr>
+<tr>
+<td><code>SetTaskId(id)</code></td>
+<td>Start an arm task. Used by the gestures</td>
+<td>Code</td>
+</tr>
+<tr>
+<td><code>SetSpeedMode(mode)</code></td>
+<td>Set the speed mode. Unitree does not document the values</td>
+<td>Code</td>
+</tr>
+<tr>
+<td><code>SwitchToUserCtrl()</code></td>
+<td>Hand control to your program</td>
+<td>Code</td>
+</tr>
+<tr>
+<td><code>SwitchToInternalCtrl(mode)</code></td>
+<td>Hand control back. <code>mode</code> is <code>InternalFsmMode.LAST</code>, <code>PASSIVE</code> or <code>WALKRUN</code></td>
+<td>Code</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Most shortcut methods hide errors.</strong> <code>Move</code>, <code>Damp</code>, <code>Start</code> and the other shortcuts throw the result code away. Use <code>SetVelocity</code> and <code>SetFsmId</code> when you need to know if a command was accepted.</p>
+<p><strong>Known problem on firmware 1.5.3.</strong> One user with a 29-DOF EDU+ reports that <code>SetVelocity</code> and <code>SetFsmId</code> return 0 but the robot does not move, while the remote works. See <a href="https://github.com/unitreerobotics/unitree_sdk2_python/issues/170">issue 170</a>. If you see this, compare <code>GetFsmId()</code> before and after the command.</p>
+</section>
+<section>
+<h2 id="arms">Arms</h2>
+<h3 id="ready-made-actions">Ready-made actions</h3>
+<p>Service <code>arm</code>, class <code>G1ArmActionClient</code>.</p>
+<pre><code class="language-python">from unitree_sdk2py.g1.arm.g1_arm_action_client import G1ArmActionClient, action_map
 
-        <h3>Running an Example</h3>
-        <p>The example scripts provided in this SDK require you to specify the network interface that is connected to the robot.</p>
-        <ul>
-            <li><strong>Command</strong>:
-                <pre><code># Replace &lt;your_network_interface&gt; with the name you found in the previous step
-python3 example/g1/high_level/g1_loco_client_example.py &lt;your_network_interface&gt;
+arm = G1ArmActionClient()
+arm.SetTimeout(10.0)
+arm.Init()
 </code></pre>
-            </li>
-        </ul>
-        <p>This will run the locomotion example, allowing you to send movement commands to the G1 robot. The same principle applies to other examples in the <code>example/g1/</code> directory.</p>
-    </div>
-
-    <div id="Arm" class="tabcontent">
-        <h2>Arm Service (`arm`)</h2>
-        <p><strong>Service Name</strong>: <code>arm</code></p>
-        <p><strong>Client Class</strong>: <code>G1ArmActionClient</code></p>
-        <h4>Example Initialization</h4>
-        <pre><code>from unitree_sdk2py.g1.arm.g1_arm_action_client import G1ArmActionClient
-
-arm_client = G1ArmActionClient()
-arm_client.SetTimeout(10.0)
-arm_client.Init()
+<div class="table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ExecuteAction(action_id)</code></td>
+<td>Run an action</td>
+<td>Code</td>
+</tr>
+<tr>
+<td><code>GetActionList()</code></td>
+<td>List the actions this robot supports</td>
+<td><code>(code, list)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Look up IDs by name with <code>action_map["clap"]</code>.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Finishes by itself</th>
+<th>ID</th>
+<th>Holds until released</th>
+<th>ID</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>two-hand kiss</code></td>
+<td>11</td>
+<td><code>hands up</code></td>
+<td>15</td>
+</tr>
+<tr>
+<td><code>left kiss</code></td>
+<td>12</td>
+<td><code>high five</code></td>
+<td>18</td>
+</tr>
+<tr>
+<td><code>right kiss</code></td>
+<td>13</td>
+<td><code>hug</code></td>
+<td>19</td>
+</tr>
+<tr>
+<td><code>clap</code></td>
+<td>17</td>
+<td><code>heart</code></td>
+<td>20</td>
+</tr>
+<tr>
+<td><code>face wave</code></td>
+<td>25</td>
+<td><code>right heart</code></td>
+<td>21</td>
+</tr>
+<tr>
+<td><code>high wave</code></td>
+<td>26</td>
+<td><code>reject</code></td>
+<td>22</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td><code>right hand up</code></td>
+<td>23</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td><code>x-ray</code></td>
+<td>24</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td><code>shake hand</code></td>
+<td>27</td>
+</tr>
+</tbody>
+</table></div>
+<p>After an action from the right-hand column, wait about 2 seconds and send <code>release arm</code> (99). The grouping follows Unitree's example. Run <code>GetActionList()</code> once on your robot, because the list can depend on the version and firmware.</p>
+<h3 id="moving-arm-joints-yourself">Moving arm joints yourself</h3>
+<p>Publish to <code>rt/arm_sdk</code> to control the arms and waist while PC1 keeps the legs balanced. The message is the same <code>LowCmd_</code> used for low-level control.</p>
+<ul>
+<li><strong>Slot 29 is the blend weight</strong>, not a motor. Set <code>motor_cmd[29].q</code> to 1 to take over the arms and lower it slowly to 0 to give them back.</li>
+<li>Use the 23-DOF arm numbers: 15–19 left, 22–26 right, 12 for waist yaw.</li>
+<li>Start from the current angles in <code>rt/lowstate</code> and move gradually.</li>
+</ul>
+<p>Run Unitree's example for 5-joint arms:</p>
+<pre><code class="language-bash">python3 example/g1/high_level/g1_arm5_sdk_dds_example.py &lt;interface&gt;
 </code></pre>
-        <hr>
-        <h4>Constants</h4>
-        <p><code>action_map</code>: A dictionary mapping human-readable action names to their corresponding integer IDs.</p>
-        <pre><code>action_map = {
-    "release arm": 99,
-    "two-hand kiss": 11,
-    "left kiss": 12,
-    "right kiss": 13,
-    "hands up": 15,
-    "clap": 17,
-    "high five": 18,
-    "hug": 19,
-    "heart": 20,
-    "right heart": 21,
-    "reject": 22,
-    "right hand up": 23,
-    "x-ray": 24,
-    "face wave": 25,
-    "high wave": 26,
-    "shake hand": 27,
-}</code></pre>
-        <hr>
-        <h4>Methods</h4>
-        <h5><code>ExecuteAction(action_id)</code></h5>
-        <p>Executes a predefined arm action.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul><li><code>action_id</code> (int): The integer ID of the action to execute. Use the <code>action_map</code> to find the correct ID.</li></ul>
-            </li>
-            <li><strong>Returns:</strong> <code>code</code> (int) - The status code of the operation. 0 indicates success.</li>
-        </ul>
-        <h5><code>GetActionList()</code></h5>
-        <p>Retrieves a list of available arm actions.</p>
-        <ul>
-            <li><strong>Returns:</strong> A tuple <code>(code, data)</code> where <code>code</code> is the status code and <code>data</code> is a list of available actions if successful.</li>
-        </ul>
-    </div>
+<p><a href="images/g1_arm_sdk_poses.jpg"><img alt="The poses in the arm example: zero pose, halfway, and arms raised to the sides" src="images/g1_arm_sdk_poses.jpg" width="1800" height="922"></a></p>
+<p>It moves to the zero pose in 3 s, raises the arms to the sides, lowers them, then releases control. The arms reach well outside the body, so clear the space first.</p>
+</section>
+<section>
+<h2 id="audio-and-lights">Audio and lights</h2>
+<p>Service <code>voice</code>, class <code>AudioClient</code>.</p>
+<pre><code class="language-python">from unitree_sdk2py.g1.audio.g1_audio_client import AudioClient
 
-    <div id="Audio" class="tabcontent">
-        <h2>Audio Service (`voice`)</h2>
-        <p><strong>Service Name</strong>: <code>voice</code></p>
-        <p><strong>Client Class</strong>: <code>AudioClient</code></p>
-        <h4>Example Initialization</h4>
-        <pre><code>from unitree_sdk2py.g1.audio.g1_audio_client import AudioClient
-
-audio_client = AudioClient()
-audio_client.SetTimeout(10.0)
-audio_client.Init()
+audio = AudioClient()
+audio.SetTimeout(10.0)
+audio.Init()
 </code></pre>
-        <hr>
-        <h4>Methods</h4>
-        <h5><code>TtsMaker(text, speaker_id)</code></h5>
-        <p>Performs text-to-speech.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul>
-                    <li><code>text</code> (str): The text to be spoken.</li>
-                    <li><code>speaker_id</code> (int): The ID of the speaker voice to use.</li>
-                </ul>
-            </li>
-            <li><strong>Returns:</strong> <code>code</code> (int) - The status code.</li>
-        </ul>
-
-        <h5><code>LedControl(R, G, B)</code></h5>
-        <p>Sets the color of the LED lights.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul>
-                    <li><code>R</code> (int): Red component (0-255).</li>
-                    <li><code>G</code> (int): Green component (0-255).</li>
-                    <li><code>B</code> (int): Blue component (0-255).</li>
-                </ul>
-            </li>
-            <li><strong>Returns:</strong> <code>code</code> (int) - The status code.</li>
-        </ul>
-
-        <h5><code>SetVolume(volume)</code></h5>
-        <p>Sets the audio volume.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul><li><code>volume</code> (int): Volume level (0-100).</li></ul>
-            </li>
-             <li><strong>Returns:</strong> <code>code</code> (int) - The status code.</li>
-        </ul>
-
-        <h5><code>GetVolume()</code></h5>
-        <p>Returns the current volume level.</p>
-        <ul>
-             <li><strong>Returns:</strong> A tuple <code>(code, data)</code> where <code>code</code> is the status and <code>data</code> contains the volume if successful.</li>
-        </ul>
-        
-        <h5><code>PlayStream(app_name, stream_id, pcm_data)</code></h5>
-        <p>Plays an audio stream.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul>
-                    <li><code>app_name</code> (str): The name of the application.</li>
-                    <li><code>stream_id</code> (str): The ID of the stream.</li>
-                    <li><code>pcm_data</code> (bytes): The raw PCM audio data.</li>
-                </ul>
-            </li>
-            <li><strong>Returns:</strong> Status of the call.</li>
-        </ul>
-
-        <h5><code>PlayStop(app_name)</code></h5>
-        <p>Stops audio playback.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul><li><code>app_name</code> (str): The name of the application to stop playback for.</li></ul>
-            </li>
-            <li><strong>Returns:</strong> <code>0</code> on success.</li>
-        </ul>
-    </div>
-
-    <div id="Locomotion" class="tabcontent">
-        <h2>Locomotion Service (`sport`)</h2>
-        <p><strong>Service Name</strong>: <code>sport</code></p>
-        <p><strong>Client Class</strong>: <code>LocoClient</code></p>
-        <h4>Example Initialization</h4>
-        <pre><code>from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
-
-loco_client = LocoClient()
-loco_client.SetTimeout(10.0)
-loco_client.Init()
+<div class="table"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TtsMaker(text, speaker_id)</code></td>
+<td>Speak text. Unitree's example uses speaker 0</td>
+<td>Code</td>
+</tr>
+<tr>
+<td><code>LedControl(R, G, B)</code></td>
+<td>Set the light colour, 0–255 each</td>
+<td>Code</td>
+</tr>
+<tr>
+<td><code>SetVolume(volume)</code></td>
+<td>Set the volume, 0–100</td>
+<td>Code</td>
+</tr>
+<tr>
+<td><code>GetVolume()</code></td>
+<td>Read the volume</td>
+<td><code>(code, data)</code></td>
+</tr>
+<tr>
+<td><code>PlayStream(app_name, stream_id, pcm_data)</code></td>
+<td>Play raw audio</td>
+<td><code>(code, data)</code></td>
+</tr>
+<tr>
+<td><code>PlayStop(app_name)</code></td>
+<td>Stop playback</td>
+<td>Always 0</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>TtsMaker</code> returns before the robot has finished speaking, so wait before the next sentence.</p>
+<p>Audio for <code>PlayStream</code> must be <strong>16 kHz, mono, 16-bit</strong>. Send long audio in pieces. Unitree's helper sends 96,000 bytes (3 seconds) at a time:</p>
+<pre><code class="language-bash">cd example/g1/audio
+python3 g1_audio_client_play_wav.py &lt;interface&gt; test.wav
 </code></pre>
-        <hr>
-        <h4>Methods</h4>
+</section>
+<section>
+<h2 id="low-level-control">Low-level control</h2>
+<p>You command each motor yourself, and nothing keeps the robot upright. <strong>Try it in the <a href="https://katzaim.github.io/unitree_mujoco_g1_docs/">simulator</a> first, then hang the real robot from a frame.</strong></p>
+<h3 id="motor-numbers">Motor numbers</h3>
+<p><a href="images/g1_23dof_joints.jpg"><img alt="Motor numbers of the 23-DOF G1 shown on the robot" src="images/g1_23dof_joints.jpg" width="1800" height="1395"></a></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Left leg</th>
+<th></th>
+<th>Right leg</th>
+<th></th>
+<th>Waist</th>
+<th></th>
+<th>Left arm</th>
+<th></th>
+<th>Right arm</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hip pitch</td>
+<td>0</td>
+<td>hip pitch</td>
+<td>6</td>
+<td>yaw</td>
+<td>12</td>
+<td>shoulder pitch</td>
+<td>15</td>
+<td>shoulder pitch</td>
+<td>22</td>
+</tr>
+<tr>
+<td>hip roll</td>
+<td>1</td>
+<td>hip roll</td>
+<td>7</td>
+<td></td>
+<td></td>
+<td>shoulder roll</td>
+<td>16</td>
+<td>shoulder roll</td>
+<td>23</td>
+</tr>
+<tr>
+<td>hip yaw</td>
+<td>2</td>
+<td>hip yaw</td>
+<td>8</td>
+<td></td>
+<td></td>
+<td>shoulder yaw</td>
+<td>17</td>
+<td>shoulder yaw</td>
+<td>24</td>
+</tr>
+<tr>
+<td>knee</td>
+<td>3</td>
+<td>knee</td>
+<td>9</td>
+<td></td>
+<td></td>
+<td>elbow</td>
+<td>18</td>
+<td>elbow</td>
+<td>25</td>
+</tr>
+<tr>
+<td>ankle pitch</td>
+<td>4</td>
+<td>ankle pitch</td>
+<td>10</td>
+<td></td>
+<td></td>
+<td>wrist roll</td>
+<td>19</td>
+<td>wrist roll</td>
+<td>26</td>
+</tr>
+<tr>
+<td>ankle roll</td>
+<td>5</td>
+<td>ankle roll</td>
+<td>11</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Some Unitree files list the 23-DOF joints as 0–22 without gaps. <strong>Do not use that numbering in commands.</strong> In it, 18 is the right shoulder, but motor 18 is really the left elbow.</p>
+<h3 id="message-fields">Message fields</h3>
+<p>G1 uses the <code>unitree_hg</code> messages. Code written for Go2 or H1 uses <code>unitree_go</code> and will not work.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mode_pr</code></td>
+<td>0: command ankle pitch and roll. 1: command the two ankle motors (A and B) directly</td>
+</tr>
+<tr>
+<td><code>mode_machine</code></td>
+<td>Robot type. Copy the value from <code>rt/lowstate</code>, do not make one up</td>
+</tr>
+<tr>
+<td><code>motor_cmd[i].mode</code></td>
+<td>1 on, 0 off</td>
+</tr>
+<tr>
+<td><code>motor_cmd[i].q</code>, <code>.dq</code></td>
+<td>Target angle in rad and speed in rad/s</td>
+</tr>
+<tr>
+<td><code>motor_cmd[i].kp</code>, <code>.kd</code></td>
+<td>Stiffness and damping</td>
+</tr>
+<tr>
+<td><code>motor_cmd[i].tau</code></td>
+<td>Extra torque in N·m</td>
+</tr>
+<tr>
+<td><code>crc</code></td>
+<td>Checksum. Set it last, with <code>CRC().Crc(cmd)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The motor applies <code>tau + kp * (q - angle) + kd * (dq - speed)</code>.</p>
+<h3 id="before-sending-commands">Before sending commands</h3>
+<p>PC1 must stop controlling the motors, or the two will fight. Either enter debug mode on the remote (<strong>L2 + R2</strong>) or release it in code:</p>
+<pre><code class="language-python">import time
+from unitree_sdk2py.comm.motion_switcher.motion_switcher_client import MotionSwitcherClient
 
-        <h5><code>Move(vx, vy, vyaw, continous_move=False)</code></h5>
-        <p>Moves the robot with a given velocity.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul>
-                    <li><code>vx</code> (float): Forward velocity in m/s.</li>
-                    <li><code>vy</code> (float): Lateral velocity in m/s.</li>
-                    <li><code>vyaw</code> (float): Rotational velocity in rad/s.</li>
-                    <li><code>continous_move</code> (bool): If <code>True</code>, the robot moves indefinitely. If <code>False</code> (default), it moves for a short duration.</li>
-                </ul>
-            </li>
-        </ul>
+switcher = MotionSwitcherClient()
+switcher.SetTimeout(5.0)
+switcher.Init()
 
-        <h5><code>Damp()</code></h5>
-        <p>Puts the robot in a damped, stable state. This is equivalent to <code>SetFsmId(1)</code>.</p>
-
-        <h5><code>Squat2StandUp()</code> / <code>StandUp2Squat()</code></h5>
-        <p>Commands the robot to stand up from or to a squatting position. Equivalent to <code>SetFsmId(706)</code>.</p>
-        
-        <h5><code>Lie2StandUp()</code></h5>
-        <p>Commands the robot to stand up from a lying position. Equivalent to <code>SetFsmId(702)</code>.</p>
-
-        <h5><code>LowStand()</code> / <code>HighStand()</code></h5>
-        <p>Commands the robot to a low or high standing posture.</p>
-
-        <h5><code>WaveHand(turn_flag=False)</code></h5>
-        <p>Commands the robot to wave its hand.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul><li><code>turn_flag</code> (bool): If <code>True</code>, the robot will turn around while waving.</li></ul>
-            </li>
-        </ul>
-
-        <h5><code>ShakeHand(stage=-1)</code></h5>
-        <p>Commands the robot to perform a handshake action.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul><li><code>stage</code> (int): Manages the handshake stage. <code>-1</code> toggles between stages. <code>0</code> and <code>1</code> set specific stages.</li></ul>
-            </li>
-        </ul>
-
-        <h5><code>ZeroTorque()</code></h5>
-        <p>Sets the robot's joints to zero torque, making them compliant. Equivalent to <code>SetFsmId(0)</code>.</p>
-
-        <h5><code>SetFsmId(fsm_id)</code></h5>
-        <p>Sets a specific state machine ID for low-level control.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul><li><code>fsm_id</code> (int): The finite state machine ID.</li></ul>
-            </li>
-        </ul>
-
-        <h5><code>SetVelocity(vx, vy, omega, duration=1.0)</code></h5>
-        <p>Low-level method to set velocity for a specific duration.</p>
-        <ul>
-            <li><strong>Parameters:</strong>
-                <ul>
-                    <li><code>vx</code>, <code>vy</code>, <code>omega</code> (float): Velocities.</li>
-                    <li><code>duration</code> (float): Duration in seconds.</li>
-                </ul>
-            </li>
-        </ul>
-    </div>
-
-    <div id="Examples" class="tabcontent">
-        <h2>Examples</h2>
-
-        <h3>Arm Action Example</h3>
-        <p>This example demonstrates how to make the G1 robot perform a "shake hand" action.</p>
-        <pre><code># Assuming ChannelFactory is initialized
-from unitree_sdk2py.g1.arm.g1_arm_action_client import G1ArmActionClient, action_map
-
-arm_client = G1ArmActionClient()
-arm_client.Init()
-
-# Execute the 'shake hand' action
-print("Executing 'shake hand'...")
-arm_client.ExecuteAction(action_map.get("shake hand"))
+while True:
+    code, result = switcher.CheckMode()
+    if code != 0:
+        raise SystemExit(f&quot;Cannot reach the robot, error {code}&quot;)
+    if not result[&quot;name&quot;]:   # empty name means PC1 has let go
+        break
+    switcher.ReleaseMode()
+    time.sleep(1)
 </code></pre>
-
-        <h3>Audio and LED Example</h3>
-        <p>This example shows how to use text-to-speech and control the LEDs.</p>
-        <pre><code># Assuming ChannelFactory is initialized
+<p>Balance stops at that moment, so the robot must already be hanging.</p>
+<p>Unitree's <code>example/g1/low_level/g1_low_level_example.py</code> shows a full 500 Hz control loop. It is written for 29 motors, and its own comments mark 13, 14, 20, 21, 27 and 28 as invalid on the 23-DOF robot. For a version with only our 23 joints, see <code>hold_pose.py</code> in the MuJoCo guide.</p>
+</section>
+<section>
+<h2 id="examples">Examples</h2>
+<p>Each one is a complete program. Run it with your network interface, for example <code>python3 walk.py enp3s0</code>.</p>
+<h3 id="walk-stop-and-wave">Walk, stop and wave</h3>
+<pre><code class="language-python">import sys
 import time
-from unitree_sdk2py.g1.audio.g1_audio_client import AudioClient
-
-audio_client = AudioClient()
-audio_client.Init()
-
-print("Speaking a message...")
-audio_client.TtsMaker("Hello, I am the G1 Robot!", 0)
-time.sleep(3)
-
-print("Changing LED color to blue...")
-audio_client.LedControl(0, 0, 255)
-</code></pre>
-
-        <h3>Locomotion Example</h3>
-        <p>This example shows how to make the robot move forward and then wave its hand.</p>
-        <pre><code># Assuming ChannelFactory is initialized
-import time
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
 from unitree_sdk2py.g1.loco.g1_loco_client import LocoClient
 
-loco_client = LocoClient()
-loco_client.Init()
+ChannelFactoryInitialize(0, sys.argv[1])
+loco = LocoClient()
+loco.SetTimeout(10.0)
+loco.Init()
 
-print("Moving forward...")
-loco_client.Move(0.3, 0, 0)
-time.sleep(2)
+code, state = loco.GetFsmId()
+if code != 0:
+    sys.exit(f&quot;Cannot reach the robot, error {code}&quot;)
+print(&quot;Current state:&quot;, state)
 
-print("Stopping and waving hand...")
-loco_client.Move(0, 0, 0) # Stop moving
-loco_client.WaveHand()
+input(&quot;Clear the space in front of the robot, then press Enter&quot;)
+code = loco.SetVelocity(0.3, 0.0, 0.0, duration=2.0)   # about 0.6 m
+print(&quot;SetVelocity returned&quot;, code)
+time.sleep(2.5)
+
+loco.StopMove()
+loco.WaveHand()
 </code></pre>
-    </div>
+<h3 id="shake-hands">Shake hands</h3>
+<pre><code class="language-python">import sys
+import time
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.g1.arm.g1_arm_action_client import G1ArmActionClient, action_map
 
-    <script>
-        function openTab(evt, tabName) {
-            var i, tabcontent, tablinks;
-            tabcontent = document.getElementsByClassName("tabcontent");
-            for (i = 0; i < tabcontent.length; i++) {
-                tabcontent[i].style.display = "none";
-            }
-            tablinks = document.getElementsByClassName("tablinks");
-            for (i = 0; i < tablinks.length; i++) {
-                tablinks[i].className = tablinks[i].className.replace(" active", "");
-            }
-            document.getElementById(tabName).style.display = "block";
-            evt.currentTarget.className += " active";
-        }
+ChannelFactoryInitialize(0, sys.argv[1])
+arm = G1ArmActionClient()
+arm.SetTimeout(10.0)
+arm.Init()
 
-        // Get the element with id="defaultOpen" and click on it
-        document.getElementById("defaultOpen").click();
-    </script>
+print(&quot;Supported actions:&quot;, arm.GetActionList())
+print(&quot;shake hand returned&quot;, arm.ExecuteAction(action_map[&quot;shake hand&quot;]))
+time.sleep(2)
+arm.ExecuteAction(action_map[&quot;release arm&quot;])
+</code></pre>
+<h3 id="speak-and-change-the-light">Speak and change the light</h3>
+<pre><code class="language-python">import sys
+import time
+from unitree_sdk2py.core.channel import ChannelFactoryInitialize
+from unitree_sdk2py.g1.audio.g1_audio_client import AudioClient
 
+ChannelFactoryInitialize(0, sys.argv[1])
+audio = AudioClient()
+audio.SetTimeout(10.0)
+audio.Init()
+
+audio.SetVolume(70)
+audio.TtsMaker(&quot;Hello, I am the G1 robot.&quot;, 0)
+time.sleep(4)
+audio.LedControl(0, 0, 255)
+</code></pre>
+<h3 id="unitrees-own-examples">Unitree's own examples</h3>
+<p>Run these from the <code>unitree_sdk2_python</code> folder. Type <code>list</code> in the first two to see the options.</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>File in <code>example/g1/</code></th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>high_level/g1_loco_client_example.py</code></td>
+<td>Walking, posture, gestures</td>
+</tr>
+<tr>
+<td><code>high_level/g1_arm_action_example.py</code></td>
+<td>All arm actions</td>
+</tr>
+<tr>
+<td><code>high_level/g1_arm5_sdk_dds_example.py</code></td>
+<td>Arm joints, 23-DOF</td>
+</tr>
+<tr>
+<td><code>audio/g1_audio_client_example.py</code></td>
+<td>Speech, volume, lights</td>
+</tr>
+<tr>
+<td><code>low_level/g1_low_level_example.py</code></td>
+<td>All motors. Hang the robot first</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Could not locate cyclonedds</code></td>
+<td>Python is newer than 3.10, or you are on the Jetson. Build CycloneDDS as shown in <a href="#setup">Setup</a></td>
+</tr>
+<tr>
+<td>Error 3102 on every call</td>
+<td>Nothing answers. Check the cable, your IP address, the interface name, and that the domain is 0. You also get this when calling high-level services in the simulator</td>
+</tr>
+<tr>
+<td>Error 3104</td>
+<td>The robot received the call but did not answer in time. Raise <code>SetTimeout</code></td>
+</tr>
+<tr>
+<td>Code is 0 but nothing moves</td>
+<td>Wrong mode. Press R2 + A and compare <code>GetFsmId()</code> before and after</td>
+</tr>
+<tr>
+<td>Low-level commands make the robot jerk</td>
+<td>PC1 is still in control. Release it first</td>
+</tr>
+<tr>
+<td>The wrong arm joint moves</td>
+<td>You are using the 0–22 numbering. See <a href="#motor-numbers">Motor numbers</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="error-codes">Error codes</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>OK</td>
+</tr>
+<tr>
+<td>3001</td>
+<td>Unknown error</td>
+</tr>
+<tr>
+<td>3102</td>
+<td>Request could not be sent</td>
+</tr>
+<tr>
+<td>3103</td>
+<td>Function not registered. Did you call <code>Init()</code>?</td>
+</tr>
+<tr>
+<td>3104</td>
+<td>Timed out</td>
+</tr>
+<tr>
+<td>3105, 3106</td>
+<td>Reply did not match, or was damaged</td>
+</tr>
+<tr>
+<td>3107</td>
+<td>Control lease not valid</td>
+</tr>
+<tr>
+<td>3201, 3202</td>
+<td>Error inside the robot's service</td>
+</tr>
+<tr>
+<td>3203</td>
+<td>This firmware does not have that function</td>
+</tr>
+<tr>
+<td>3204</td>
+<td>Wrong parameter</td>
+</tr>
+<tr>
+<td>3205–3207</td>
+<td>Another program holds control</td>
+</tr>
+</tbody>
+</table></div>
+</section>
+<section>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://github.com/unitreerobotics/unitree_sdk2_python">unitree_sdk2_python</a>: all classes, methods, error codes and examples</li>
+<li><a href="https://support.unitree.com/home/en/G1_developer">Unitree developer documentation</a></li>
+<li><a href="https://westonrobot.github.io/docs-legacy/robot_user_guide/unitree/g1.html">Weston Robot G1 guide</a>: specifications, computers</li>
+<li><a href="https://www.docs.mybotshop.de/downloads/G1_User_Manual.pdf">MYBOTSHOP G1 user manual (PDF)</a>: start-up, remote buttons, addresses</li>
+<li><a href="https://huggingface.co/docs/lerobot/en/unitree_g1">LeRobot G1 page</a>: confirms the empty motor slots on the 23-DOF robot</li>
+</ul>
+<p>Robot images are rendered in MuJoCo from Unitree's own 3D model. The remote and start-up steps come from the sources above and have not been re-tested on our robot.</p>
+</section>
+</main>
+<footer>KatzAIM. Not an official Unitree document.</footer>
+<script>
+const links=[...document.querySelectorAll('nav a')],sections=[...document.querySelectorAll('main > section')];
+function show(){const el=document.getElementById(location.hash.slice(1)),s=(el&&el.closest('main > section'))||sections[0];
+sections.forEach(x=>x.hidden=x!==s);
+links.forEach(a=>{const on=a.hash==='#'+s.querySelector('h2').id;on?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current');if(on)a.scrollIntoView({block:'nearest',inline:'nearest'})});
+if(el&&el.tagName!=='H2')el.scrollIntoView();else scrollTo(0,0)}
+addEventListener('hashchange',show);show();
+</script>
 </body>
 </html>
